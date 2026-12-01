@@ -135,14 +135,6 @@ button:hover {
   background: #388e3c;
 }
 
-.toggle-auth {
-  margin-top: 12px;
-  font-size: 0.9rem;
-  cursor: pointer;
-  color: #81c784;
-  text-align: center;
-}
-
 /* Roleta e Placar */
 .row,
 .score-inputs {

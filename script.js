@@ -1,12 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
 import {
-  getAuth,
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  onAuthStateChanged,
-  signOut
-} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-import {
   getFirestore,
   collection,
   addDoc,
@@ -19,9 +12,9 @@ import {
   increment
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-// 1. CONFIGURAÇÃO DO SEU FIREBASE (murure-clube)
+// CONFIGURAÇÃO DO SEU FIREBASE (murure-clube)
 const firebaseConfig = {
-  apiKey: "AIzaSyD06ePdxkd7vEZWYhTjbLhgKZMFguoF1mU",
+  apiKey: "AIzaSyD06ePdxkd7VEZWYHtJbLhgKZMFguoF1mU",
   authDomain: "murure-clube.firebaseapp.com",
   projectId: "murure-clube",
   storageBucket: "murure-clube.firebasestorage.app",
@@ -30,39 +23,11 @@ const firebaseConfig = {
   measurementId: "G-RJW2G9XFGC"
 };
 
-// 2. E-MAIL DO ADMINISTRADOR
-const ADMIN_EMAIL = "seixask715@gmail.com";
-
 const app = initializeApp(firebaseConfig);
-const auth = getAuth(app);
 const db = getFirestore(app);
-
-let isRegisterMode = false;
-let currentUserIsAdmin = false;
-let currentUserId = null;
-
-// --- FUNÇÃO PARA CENSURAR E-MAIL ---
-function mascararEmail(email = "") {
-  const partes = email.split("@");
-  if (partes.length !== 2) return "e-mail oculto";
-  const usuario = partes[0];
-  const dominio = partes[1];
-
-  if (usuario.length <= 2) {
-    return `${usuario[0] || "*"}***@${dominio}`;
-  }
-  const inicio = usuario[0];
-  const fim = usuario[usuario.length - 1];
-  const meio = "*".repeat(Math.min(usuario.length - 2, 7));
-  return `${inicio}${meio}${fim}@${dominio}`;
-}
 
 // --- CONTROLE DE ABAS NO TOPO ---
 window.abrirAba = (nomeAba) => {
-  if (nomeAba === "adm" && !currentUserIsAdmin) {
-    nomeAba = "times";
-  }
-
   const abas = ["times", "rank", "config", "adm"];
   abas.forEach((aba) => {
     const painel = document.getElementById(`aba-${aba}`);
@@ -86,84 +51,19 @@ window.moveSlide = (step) => {
 };
 setInterval(() => window.moveSlide(1), 4000);
 
-// --- LOGIN E CADASTRO ---
-window.toggleAuthMode = () => {
-  isRegisterMode = !isRegisterMode;
-  document.getElementById("auth-title").innerText = isRegisterMode ? "Criar Conta no Clube" : "Entrar no Clube";
-  document.getElementById("btn-auth-submit").innerText = isRegisterMode ? "Cadastrar" : "Entrar";
-  document.getElementById("auth-name").classList.toggle("hidden", !isRegisterMode);
-};
-
-window.handleAuth = async () => {
-  const email = document.getElementById("auth-email").value.trim();
-  const pass = document.getElementById("auth-pass").value;
-  const name = document.getElementById("auth-name").value.trim();
-
-  try {
-    if (isRegisterMode) {
-      if (!name) return alert("Digite seu nome ou apelido!");
-      const cred = await createUserWithEmailAndPassword(auth, email, pass);
-      await setDoc(doc(db, "usuarios", cred.user.uid), {
-        nome: name,
-        email: email
-      });
-    } else {
-      await signInWithEmailAndPassword(auth, email, pass);
-    }
-  } catch (error) {
-    alert("Erro: " + error.message);
-  }
-};
-
-window.logout = () => signOut(auth);
-
-// Monitora quem está logado
-onAuthStateChanged(auth, async (user) => {
-  if (user) {
-    currentUserId = user.uid;
-    document.getElementById("auth-section").classList.add("hidden");
-    document.getElementById("app-section").classList.remove("hidden");
-    document.getElementById("btn-logout").classList.remove("hidden");
-
-    const userDoc = await getDoc(doc(db, "usuarios", user.uid));
-    const nomeJogador = userDoc.exists() && userDoc.data().nome ? userDoc.data().nome : user.email;
-
-    document.getElementById("welcome-msg").innerText = `Olá, ${nomeJogador}!`;
-    const cfgName = document.getElementById("config-name");
-    if (cfgName) cfgName.value = userDoc.exists() && userDoc.data().nome ? userDoc.data().nome : "";
-
-    const tabAdm = document.getElementById("tab-btn-adm");
-    if (user.email === ADMIN_EMAIL) {
-      currentUserIsAdmin = true;
-      if (tabAdm) tabAdm.classList.remove("hidden");
-      carregarUsuariosADM();
-    } else {
-      currentUserIsAdmin = false;
-      if (tabAdm) tabAdm.classList.add("hidden");
-    }
-
-    window.abrirAba("times");
-    carregarPlacares();
-    carregarRankingMelhores();
-    carregarCocaWinners();
-  } else {
-    currentUserId = null;
-    currentUserIsAdmin = false;
-    document.getElementById("auth-section").classList.remove("hidden");
-    document.getElementById("app-section").classList.add("hidden");
-    document.getElementById("btn-logout").classList.add("hidden");
-    document.getElementById("welcome-msg").innerText = "Visitante";
-  }
-});
-
 // --- CONFIGURAÇÃO ---
-window.salvarConfiguracao = async () => {
-  if (!currentUserId) return;
-  const nome = document.getElementById("config-name").value.trim();
+const nomeSalvoLocal = localStorage.getItem("murure_nome_jogador") || "";
+if (nomeSalvoLocal) {
+  document.getElementById("welcome-msg").innerText = `Olá, ${nomeSalvoLocal}!`;
+  const cfgName = document.getElementById("config-name");
+  if (cfgName) cfgName.value = nomeSalvoLocal;
+}
 
+window.salvarConfiguracao = () => {
+  const nome = document.getElementById("config-name").value.trim();
   if (!nome) return alert("Digite seu nome ou apelido!");
 
-  await setDoc(doc(db, "usuarios", currentUserId), { nome }, { merge: true });
+  localStorage.setItem("murure_nome_jogador", nome);
   document.getElementById("welcome-msg").innerText = `Olá, ${nome}!`;
   alert("Configuração salva!");
 };
@@ -229,7 +129,7 @@ function carregarPlacares() {
           <strong>${p.timeA} ${p.golsA} x ${p.golsB} ${p.timeB}</strong> (${p.data})<br>
           <small>⚽ Gols: ${p.artilheiros}</small>
         </div>
-        ${currentUserIsAdmin ? `<button class="btn-delete" onclick="apagarPlacar('${documento.id}')">Apagar</button>` : ""}
+        <button class="btn-delete" onclick="apagarPlacar('${documento.id}')">Apagar</button>
       `;
       lista.appendChild(li);
     });
@@ -289,7 +189,7 @@ function carregarRankingMelhores() {
           <strong>${medalha} ${jogador.nome}</strong> — Time: <span>${jogador.time || "Sem time"}</span><br>
           <small>⭐ ${jogador.votos || 1} voto(s)</small>
         </div>
-        ${currentUserIsAdmin ? `<button class="btn-delete" onclick="apagarItemRanking('${jogador.id}')">Apagar</button>` : ""}
+        <button class="btn-delete" onclick="apagarItemRanking('${jogador.id}')">Apagar</button>
       `;
       lista.appendChild(li);
     });
@@ -336,7 +236,7 @@ function carregarCocaWinners() {
         <div>
           <strong>🥤 ${c.ganhador}</strong> — Time: <span>${c.time || "Sem time"}</span> (${c.data})
         </div>
-        ${currentUserIsAdmin ? `<button class="btn-delete" onclick="apagarCoca('${documento.id}')">Apagar</button>` : ""}
+        <button class="btn-delete" onclick="apagarCoca('${documento.id}')">Apagar</button>
       `;
       lista.appendChild(li);
     });
@@ -349,25 +249,15 @@ window.apagarCoca = async (id) => {
   }
 };
 
-// --- FUNÇÕES EXCLUSIVAS DO ADM ---
+// --- FUNÇÕES DE EXCLUSÃO ---
 window.apagarPlacar = async (id) => {
   if (confirm("Deseja apagar este placar?")) {
     await deleteDoc(doc(db, "placares", id));
   }
 };
 
-function carregarUsuariosADM() {
-  onSnapshot(collection(db, "usuarios"), (snapshot) => {
-    const lista = document.getElementById("users-list");
-    lista.innerHTML = "";
-    snapshot.forEach((documento) => {
-      const u = documento.data();
-      const emailExibido = (u.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase()
-        ? mascararEmail(u.email)
-        : u.email;
-      const li = document.createElement("li");
-      li.innerText = `👤 ${u.nome} (${emailExibido})`;
-      lista.appendChild(li);
-    });
-  });
-}
+// INICIALIZAÇÃO
+window.abrirAba("times");
+carregarPlacares();
+carregarRankingMelhores();
+carregarCocaWinners();

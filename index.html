@@ -12,8 +12,7 @@
   <header>
     <h1>⚽ Clube Mururé</h1>
     <div id="user-status">
-      <span id="welcome-msg">Visitante</span>
-      <button id="btn-logout" class="hidden" onclick="logout()">Sair</button>
+      <span id="welcome-msg">Olá, Jogador!</span>
     </div>
   </header>
 
@@ -28,26 +27,15 @@
     <button class="next" onclick="moveSlide(1)">&#10095;</button>
   </section>
 
-  <!-- TELA DE LOGIN / CADASTRO -->
-  <section id="auth-section" class="card">
-    <h2 id="auth-title">Entrar no Clube</h2>
-    <input type="text" id="auth-name" placeholder="Seu Nome / Apelido (para cadastro)" class="hidden">
-    <input type="email" id="auth-email" placeholder="Seu E-mail">
-    <input type="password" id="auth-pass" placeholder="Sua Senha (mín. 6 dígitos)">
-
-    <button onclick="handleAuth()" id="btn-auth-submit">Entrar</button>
-    <p class="toggle-auth" onclick="toggleAuthMode()">Não tem conta? <b>Cadastre-se aqui</b></p>
-  </section>
-
-  <!-- ÁREA LOGADA (SÓ APARECE APÓS ENTRAR) -->
-  <main id="app-section" class="hidden">
+  <!-- ÁREA PRINCIPAL ABERTA -->
+  <main id="app-section">
 
     <!-- BARRA DE ABAS NO TOPO -->
     <nav class="tabs-bar" aria-label="Abas do clube">
       <button type="button" id="tab-btn-times" class="tab-btn active" onclick="abrirAba('times')">⚽ Times</button>
       <button type="button" id="tab-btn-rank" class="tab-btn" onclick="abrirAba('rank')">🏆 Rank</button>
       <button type="button" id="tab-btn-config" class="tab-btn" onclick="abrirAba('config')">⚙️ Configuração</button>
-      <button type="button" id="tab-btn-adm" class="tab-btn hidden" onclick="abrirAba('adm')">🛡️ ADM</button>
+      <button type="button" id="tab-btn-adm" class="tab-btn" onclick="abrirAba('adm')">🛡️ ADM</button>
     </nav>
 
     <!-- ABA 1: TIMES (ROLETA + PLACARES) -->
@@ -113,13 +101,11 @@
       </section>
     </div>
 
-    <!-- ABA 4: ÁREA RESTRITA DO ADMINISTRADOR -->
+    <!-- ABA 4: ÁREA DO ADMINISTRADOR -->
     <div id="aba-adm" class="tab-content hidden">
       <section id="admin-panel" class="card admin-box">
         <h2>🛡️ Área do Administrador</h2>
-        <p>Controle total: apague placares errados ou veja quem está cadastrado.</p>
-        <h3>Jogadores Cadastrados:</h3>
-        <ul id="users-list"></ul>
+        <p>Gerencie placares, itens do rank e registros da Coca.</p>
       </section>
     </div>
 

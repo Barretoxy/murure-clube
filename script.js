@@ -6,6 +6,14 @@ import {
   onAuthStateChanged,
   signOut
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
+  signOut
+} from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 import {
   getFirestore,
   collection,
@@ -19,7 +27,7 @@ import {
 
 // 1. CONFIGURAÇÃO DO SEU FIREBASE (murure-clube)
 const firebaseConfig = {
-  apiKey: "AIzaSyD06ePdxkd7VEZWYHtJbLhgKZMFguoF1mU",
+  apiKey: "AIzaSyD06ePdxkd7vEZWYhTjbLhgKZMFguoF1mU",
   authDomain: "murure-clube.firebaseapp.com",
   projectId: "murure-clube",
   storageBucket: "murure-clube.firebasestorage.app",

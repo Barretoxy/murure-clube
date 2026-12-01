@@ -21,7 +21,7 @@ import {
 
 // 1. CONFIGURAÇÃO DO SEU FIREBASE (murure-clube)
 const firebaseConfig = {
-  apiKey: "AIzaSyD06ePdxkd7VEZWYHtJbLhgKZMFguoF1mU",
+  apiKey: "AIzaSyD06ePdxkd7vEZWYhTjbLhgKZMFguoF1mU",
   authDomain: "murure-clube.firebaseapp.com",
   projectId: "murure-clube",
   storageBucket: "murure-clube.firebasestorage.app",

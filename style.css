@@ -140,3 +140,15 @@ li {
 }
 .admin-box h2 { color: #ff9800; }
 .btn-delete { background: #d32f2f; padding: 5px 10px; font-size: 0.8rem; }
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.gallery-card {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 10px;
+  padding: 10px;
+}

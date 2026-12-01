@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title> Mururé Clube - Futebol dos Amigos</title>
+  <title>Clube Mururé - Futebol dos Amigos</title>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
   <!-- CABEÇALHO -->
   <header>
-    <h1>⚽Mururé Clube</h1>
+    <h1>⚽ Clube Mururé</h1>
     <div id="user-status">
       <span id="welcome-msg">Visitante</span>
       <button id="btn-logout" class="hidden" onclick="logout()">Sair</button>
@@ -21,7 +21,7 @@
   <section class="carousel-container">
     <div class="carousel-slide" id="carousel-slide">
       <img src="https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=1000" alt="Partida 1">
-      <img src="WhatsApp Image 2026-12-01 at 14.26.06.jpeg" alt="Partida 2">
+      <img src="https://images.unsplash.com/photo-1518605368461-1ee7e1611d36?w=1000" alt="Partida 2">
       <img src="https://images.unsplash.com/photo-1551958219-acbc608c6377?w=1000" alt="Partida 3">
     </div>
     <button class="prev" onclick="moveSlide(-1)">&#10094;</button>
@@ -32,16 +32,17 @@
   <section id="auth-section" class="card">
     <h2 id="auth-title">Entrar no Clube</h2>
     <input type="text" id="auth-name" placeholder="Seu Nome / Apelido (para cadastro)" class="hidden">
+    <input type="text" id="auth-team" placeholder="Nome do seu time (Ex: Mururé FC / Colete Azul)" class="hidden">
     <input type="email" id="auth-email" placeholder="Seu E-mail">
     <input type="password" id="auth-pass" placeholder="Sua Senha (mín. 6 dígitos)">
-    
+
     <button onclick="handleAuth()" id="btn-auth-submit">Entrar</button>
     <p class="toggle-auth" onclick="toggleAuthMode()">Não tem conta? <b>Cadastre-se aqui</b></p>
   </section>
 
   <!-- ÁREA LOGADA (SÓ APARECE APÓS ENTRAR) -->
   <main id="app-section" class="hidden">
-    
+
     <!-- ROLETA DE SORTEIO DE TIMES -->
     <section class="card">
       <h2>🎲 Roleta de Times Aleatórios</h2>
@@ -72,6 +73,30 @@
     <section class="card">
       <h2>📊 Últimos Placares</h2>
       <ul id="scores-list"></ul>
+    </section>
+
+    <!-- GALERIA: MELHORES JOGADORES -->
+    <section class="card">
+      <h2>⭐ Galeria: Melhores Jogadores</h2>
+      <p>Adicione uma foto (link da internet ou arquivo de imagem), o nome do destaque e o time:</p>
+      <input type="text" id="best-player-title" placeholder="Nome do jogador / destaque (Ex: Kauê - Craque da noite)">
+      <input type="text" id="best-player-team" placeholder="Nome do time (Ex: Time Azul)">
+      <input type="text" id="best-player-url" placeholder="Cole o link da foto (https://...) ou escolha um arquivo abaixo">
+      <input type="file" id="best-player-file" accept="image/*">
+      <button onclick="adicionarFotoGaleria('melhores')">Adicionar na Galeria</button>
+      <div id="gallery-melhores" class="gallery-grid"></div>
+    </section>
+
+    <!-- GALERIA: QUEM GANHOU A COCA -->
+    <section class="card">
+      <h2>🥤 Galeria: Quem Ganhou a Coca</h2>
+      <p>Registre com foto quem ganhou a Coca da pelada e de qual time:</p>
+      <input type="text" id="coca-winner-title" placeholder="Quem ganhou a Coca? (Ex: Pedro / Sem Colete)">
+      <input type="text" id="coca-winner-team" placeholder="Nome do time (Ex: Sem Colete)">
+      <input type="text" id="coca-winner-url" placeholder="Cole o link da foto (https://...) ou escolha um arquivo abaixo">
+      <input type="file" id="coca-winner-file" accept="image/*">
+      <button onclick="adicionarFotoGaleria('coca')">Adicionar na Galeria</button>
+      <div id="gallery-coca" class="gallery-grid"></div>
     </section>
 
     <!-- ÁREA RESTRITA DO ADMINISTRADOR -->

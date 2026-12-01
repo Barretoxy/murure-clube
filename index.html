@@ -32,7 +32,6 @@
   <section id="auth-section" class="card">
     <h2 id="auth-title">Entrar no Clube</h2>
     <input type="text" id="auth-name" placeholder="Seu Nome / Apelido (para cadastro)" class="hidden">
-    <input type="text" id="auth-team" placeholder="Nome do seu time (Ex: Mururé FC / Colete Azul)" class="hidden">
     <input type="email" id="auth-email" placeholder="Seu E-mail">
     <input type="password" id="auth-pass" placeholder="Sua Senha (mín. 6 dígitos)">
 
@@ -43,69 +42,86 @@
   <!-- ÁREA LOGADA (SÓ APARECE APÓS ENTRAR) -->
   <main id="app-section" class="hidden">
 
-    <!-- ROLETA DE SORTEIO DE TIMES -->
-    <section class="card">
-      <h2>🎲 Roleta de Times Aleatórios</h2>
-      <p>Digite os nomes dos jogadores presentes (separados por vírgula):</p>
-      <textarea id="players-input" rows="3" placeholder="Ex: João, Pedro, Lucas, Mateus, Rafael, Gabriel..."></textarea>
-      <div class="row">
-        <input type="number" id="players-per-team" value="5" min="2" max="11" title="Jogadores por time">
-        <button onclick="sortearTimes()">Sortear Times!</button>
-      </div>
-      <div id="teams-result" class="teams-grid"></div>
-    </section>
+    <!-- BARRA DE ABAS NO TOPO (FRONT-END) -->
+    <nav class="tabs-bar" aria-label="Abas do clube">
+      <button type="button" id="tab-btn-times" class="tab-btn active" onclick="abrirAba('times')">⚽ Times</button>
+      <button type="button" id="tab-btn-rank" class="tab-btn" onclick="abrirAba('rank')">🏆 Rank</button>
+      <button type="button" id="tab-btn-config" class="tab-btn" onclick="abrirAba('config')">⚙️ Configuração</button>
+      <button type="button" id="tab-btn-adm" class="tab-btn hidden" onclick="abrirAba('adm')">🛡️ ADM</button>
+    </nav>
 
-    <!-- REGISTRAR PLACAR / GOLS -->
-    <section class="card">
-      <h2>🥅 Registrar Placar da Pelada</h2>
-      <div class="score-inputs">
-        <input type="text" id="team-a" placeholder="Time A (Ex: Colete Azul)">
-        <input type="number" id="goals-a" placeholder="Gols" min="0">
-        <span>X</span>
-        <input type="number" id="goals-b" placeholder="Gols" min="0">
-        <input type="text" id="team-b" placeholder="Time B (Ex: Sem Colete)">
-      </div>
-      <input type="text" id="scorers" placeholder="Quem fez os gols? (Ex: João 2, Pedro 1)">
-      <button onclick="salvarPlacar()">Salvar Placar</button>
-    </section>
+    <!-- ABA 1: TIMES (ROLETA + PLACARES) -->
+    <div id="aba-times" class="tab-content">
+      <section class="card">
+        <h2>🎲 Roleta de Times Aleatórios</h2>
+        <p>Digite os nomes dos jogadores presentes (separados por vírgula):</p>
+        <textarea id="players-input" rows="3" placeholder="Ex: João, Pedro, Lucas, Mateus, Rafael, Gabriel..."></textarea>
+        <div class="row">
+          <input type="number" id="players-per-team" value="5" min="2" max="11" title="Jogadores por time">
+          <button onclick="sortearTimes()">Sortear Times!</button>
+        </div>
+        <div id="teams-result" class="teams-grid"></div>
+      </section>
 
-    <!-- HISTÓRICO DE PLACARES -->
-    <section class="card">
-      <h2>📊 Últimos Placares</h2>
-      <ul id="scores-list"></ul>
-    </section>
+      <section class="card">
+        <h2>🥅 Registrar Placar da Pelada</h2>
+        <div class="score-inputs">
+          <input type="text" id="team-a" placeholder="Time A (Ex: Colete Azul)">
+          <input type="number" id="goals-a" placeholder="Gols" min="0">
+          <span>X</span>
+          <input type="number" id="goals-b" placeholder="Gols" min="0">
+          <input type="text" id="team-b" placeholder="Time B (Ex: Sem Colete)">
+        </div>
+        <input type="text" id="scorers" placeholder="Quem fez os gols? (Ex: João 2, Pedro 1)">
+        <button onclick="salvarPlacar()">Salvar Placar</button>
+      </section>
 
-    <!-- GALERIA: MELHORES JOGADORES -->
-    <section class="card">
-      <h2>⭐ Galeria: Melhores Jogadores</h2>
-      <p>Adicione uma foto (link da internet ou arquivo de imagem), o nome do destaque e o time:</p>
-      <input type="text" id="best-player-title" placeholder="Nome do jogador / destaque (Ex: Kauê - Craque da noite)">
-      <input type="text" id="best-player-team" placeholder="Nome do time (Ex: Time Azul)">
-      <input type="text" id="best-player-url" placeholder="Cole o link da foto (https://...) ou escolha um arquivo abaixo">
-      <input type="file" id="best-player-file" accept="image/*">
-      <button onclick="adicionarFotoGaleria('melhores')">Adicionar na Galeria</button>
-      <div id="gallery-melhores" class="gallery-grid"></div>
-    </section>
+      <section class="card">
+        <h2>📊 Últimos Placares</h2>
+        <ul id="scores-list"></ul>
+      </section>
+    </div>
 
-    <!-- GALERIA: QUEM GANHOU A COCA -->
-    <section class="card">
-      <h2>🥤 Galeria: Quem Ganhou a Coca</h2>
-      <p>Registre com foto quem ganhou a Coca da pelada e de qual time:</p>
-      <input type="text" id="coca-winner-title" placeholder="Quem ganhou a Coca? (Ex: Pedro / Sem Colete)">
-      <input type="text" id="coca-winner-team" placeholder="Nome do time (Ex: Sem Colete)">
-      <input type="text" id="coca-winner-url" placeholder="Cole o link da foto (https://...) ou escolha um arquivo abaixo">
-      <input type="file" id="coca-winner-file" accept="image/*">
-      <button onclick="adicionarFotoGaleria('coca')">Adicionar na Galeria</button>
-      <div id="gallery-coca" class="gallery-grid"></div>
-    </section>
+    <!-- ABA 2: RANK (MELHORES JOGADORES + QUEM GANHOU A COCA, SEM GALERIA/FOTOS) -->
+    <div id="aba-rank" class="tab-content hidden">
+      <section class="card">
+        <h2>🏆 Rank dos Melhores Jogadores</h2>
+        <p>Adicione ou vote nos melhores jogadores da pelada (cada envio soma +1 voto):</p>
+        <input type="text" id="rank-player-name" placeholder="Nome do jogador (Ex: Kauê)">
+        <input type="text" id="rank-player-team" placeholder="Nome do time (Ex: Time Azul)">
+        <button onclick="adicionarAoRanking()">Votar / Adicionar no Rank</button>
+        <ol id="best-players-ranking"></ol>
+      </section>
 
-    <!-- ÁREA RESTRITA DO ADMINISTRADOR -->
-    <section id="admin-panel" class="card admin-box hidden">
-      <h2>🛡️ Área do Administrador</h2>
-      <p>Controle total: apague placares errados ou veja quem está cadastrado.</p>
-      <h3>Jogadores Cadastrados:</h3>
-      <ul id="users-list"></ul>
-    </section>
+      <section class="card">
+        <h2>🥤 Quem Ganhou a Coca</h2>
+        <p>Registre quem ganhou a Coca da pelada e de qual time:</p>
+        <input type="text" id="coca-winner-name" placeholder="Quem ganhou a Coca? (Ex: Pedro)">
+        <input type="text" id="coca-winner-team" placeholder="Nome do time (Ex: Sem Colete)">
+        <button onclick="registrarCoca()">Registrar Coca</button>
+        <ul id="coca-winners-list"></ul>
+      </section>
+    </div>
+
+    <!-- ABA 3: CONFIGURAÇÃO -->
+    <div id="aba-config" class="tab-content hidden">
+      <section class="card">
+        <h2>⚙️ Configuração do Jogador</h2>
+        <p>Atualize seu nome ou apelido no clube:</p>
+        <input type="text" id="config-name" placeholder="Seu Nome / Apelido">
+        <button onclick="salvarConfiguracao()">Salvar Configuração</button>
+      </section>
+    </div>
+
+    <!-- ABA 4: ÁREA RESTRITA DO ADMINISTRADOR -->
+    <div id="aba-adm" class="tab-content hidden">
+      <section id="admin-panel" class="card admin-box">
+        <h2>🛡️ Área do Administrador</h2>
+        <p>Controle total: apague placares errados ou veja quem está cadastrado.</p>
+        <h3>Jogadores Cadastrados:</h3>
+        <ul id="users-list"></ul>
+      </section>
+    </div>
 
   </main>
 

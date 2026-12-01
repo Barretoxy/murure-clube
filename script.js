@@ -14,11 +14,14 @@ import {
   deleteDoc,
   doc,
   setDoc,
-  getDoc
+  getDoc,
+  updateDoc,
+  increment
 } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
+// 1. CONFIGURAÇÃO DO SEU FIREBASE (murure-clube)
 const firebaseConfig = {
-  apiKey: "AIzaSyD06ePdxkd7vEZWYhTjbLhgKZMFguoF1mU",
+  apiKey: "AIzaSyD06ePdxkd7VEZWYHtJbLhgKZMFguoF1mU",
   authDomain: "murure-clube.firebaseapp.com",
   projectId: "murure-clube",
   storageBucket: "murure-clube.firebasestorage.app",
@@ -36,6 +39,7 @@ const db = getFirestore(app);
 
 let isRegisterMode = false;
 let currentUserIsAdmin = false;
+let currentUserId = null;
 
 // --- FUNÇÃO PARA CENSURAR E-MAIL ---
 function mascararEmail(email = "") {
@@ -53,6 +57,25 @@ function mascararEmail(email = "") {
   return `${inicio}${meio}${fim}@${dominio}`;
 }
 
+// --- CONTROLE DE ABAS NO TOPO ---
+window.abrirAba = (nomeAba) => {
+  if (nomeAba === "adm" && !currentUserIsAdmin) {
+    nomeAba = "times";
+  }
+
+  const abas = ["times", "rank", "config", "adm"];
+  abas.forEach((aba) => {
+    const painel = document.getElementById(`aba-${aba}`);
+    const botao = document.getElementById(`tab-btn-${aba}`);
+    if (painel) {
+      painel.classList.toggle("hidden", aba !== nomeAba);
+    }
+    if (botao) {
+      botao.classList.toggle("active", aba === nomeAba);
+    }
+  });
+};
+
 // --- LÓGICA DO CARROSSEL ---
 let slideIndex = 0;
 window.moveSlide = (step) => {
@@ -69,14 +92,12 @@ window.toggleAuthMode = () => {
   document.getElementById("auth-title").innerText = isRegisterMode ? "Criar Conta no Clube" : "Entrar no Clube";
   document.getElementById("btn-auth-submit").innerText = isRegisterMode ? "Cadastrar" : "Entrar";
   document.getElementById("auth-name").classList.toggle("hidden", !isRegisterMode);
-  document.getElementById("auth-team").classList.toggle("hidden", !isRegisterMode);
 };
 
 window.handleAuth = async () => {
   const email = document.getElementById("auth-email").value.trim();
   const pass = document.getElementById("auth-pass").value;
   const name = document.getElementById("auth-name").value.trim();
-  const team = document.getElementById("auth-team").value.trim() || "Sem time";
 
   try {
     if (isRegisterMode) {
@@ -84,7 +105,6 @@ window.handleAuth = async () => {
       const cred = await createUserWithEmailAndPassword(auth, email, pass);
       await setDoc(doc(db, "usuarios", cred.user.uid), {
         nome: name,
-        time: team,
         email: email
       });
     } else {
@@ -100,33 +120,53 @@ window.logout = () => signOut(auth);
 // Monitora quem está logado
 onAuthStateChanged(auth, async (user) => {
   if (user) {
+    currentUserId = user.uid;
     document.getElementById("auth-section").classList.add("hidden");
     document.getElementById("app-section").classList.remove("hidden");
     document.getElementById("btn-logout").classList.remove("hidden");
 
     const userDoc = await getDoc(doc(db, "usuarios", user.uid));
-    const nomeJogador = userDoc.exists() ? userDoc.data().nome : user.email;
-    const timeJogador = userDoc.exists() && userDoc.data().time ? ` (${userDoc.data().time})` : "";
-    document.getElementById("welcome-msg").innerText = `Olá, ${nomeJogador}${timeJogador}!`;
+    const nomeJogador = userDoc.exists() && userDoc.data().nome ? userDoc.data().nome : user.email;
 
+    document.getElementById("welcome-msg").innerText = `Olá, ${nomeJogador}!`;
+    const cfgName = document.getElementById("config-name");
+    if (cfgName) cfgName.value = userDoc.exists() && userDoc.data().nome ? userDoc.data().nome : "";
+
+    const tabAdm = document.getElementById("tab-btn-adm");
     if (user.email === ADMIN_EMAIL) {
       currentUserIsAdmin = true;
-      document.getElementById("admin-panel").classList.remove("hidden");
+      if (tabAdm) tabAdm.classList.remove("hidden");
       carregarUsuariosADM();
     } else {
       currentUserIsAdmin = false;
-      document.getElementById("admin-panel").classList.add("hidden");
+      if (tabAdm) tabAdm.classList.add("hidden");
     }
 
+    window.abrirAba("times");
     carregarPlacares();
-    carregarGalerias();
+    carregarRankingMelhores();
+    carregarCocaWinners();
   } else {
+    currentUserId = null;
+    currentUserIsAdmin = false;
     document.getElementById("auth-section").classList.remove("hidden");
     document.getElementById("app-section").classList.add("hidden");
     document.getElementById("btn-logout").classList.add("hidden");
     document.getElementById("welcome-msg").innerText = "Visitante";
   }
 });
+
+// --- CONFIGURAÇÃO ---
+window.salvarConfiguracao = async () => {
+  if (!currentUserId) return;
+  const nome = document.getElementById("config-name").value.trim();
+
+  if (!nome) return alert("Digite seu nome ou apelido!");
+
+  await setDoc(doc(db, "usuarios", currentUserId), { nome }, { merge: true });
+  document.getElementById("welcome-msg").innerText = `Olá, ${nome}!`;
+  alert("Configuração salva!");
+};
 
 // --- ROLETA DE TIMES ALEATÓRIOS ---
 window.sortearTimes = () => {
@@ -196,104 +236,116 @@ function carregarPlacares() {
   });
 }
 
-// --- CONVERSÃO / COMPRESSÃO DE IMAGEM PARA O FIRESTORE ---
-function arquivoParaBase64Comprimido(file, maxWidth = 700, quality = 0.72) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onload = () => {
-        const scale = Math.min(1, maxWidth / img.width);
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.round(img.width * scale);
-        canvas.height = Math.round(img.height * scale);
-        const ctx = canvas.getContext("2d");
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", quality));
-      };
-      img.onerror = reject;
-      img.src = e.target.result;
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
+// --- RANK DOS MELHORES JOGADORES ---
+window.adicionarAoRanking = async () => {
+  const nomeInput = document.getElementById("rank-player-name");
+  const timeInput = document.getElementById("rank-player-team");
 
-// --- ADICIONAR FOTO NAS GALERIAS ("melhores" OU "coca") ---
-window.adicionarFotoGaleria = async (categoria) => {
-  const isMelhores = categoria === "melhores";
-  const tituloInput = document.getElementById(isMelhores ? "best-player-title" : "coca-winner-title");
-  const timeInput = document.getElementById(isMelhores ? "best-player-team" : "coca-winner-team");
-  const urlInput = document.getElementById(isMelhores ? "best-player-url" : "coca-winner-url");
-  const fileInput = document.getElementById(isMelhores ? "best-player-file" : "coca-winner-file");
+  const nome = nomeInput.value.trim();
+  const time = timeInput.value.trim() || "Sem time";
 
-  const titulo = tituloInput.value.trim();
-  const time = timeInput.value.trim() || "Time não informado";
-  const urlTexto = urlInput.value.trim();
-  const arquivo = fileInput.files[0];
+  if (!nome) return alert("Digite o nome do jogador!");
 
-  if (!titulo) return alert("Digite o título ou nome da foto!");
-  if (!urlTexto && !arquivo) return alert("Cole o link da foto ou escolha uma imagem!");
+  const chaveDoc = `${nome.toLowerCase().replace(/[^a-z0-9]+/g, "_")}__${time.toLowerCase().replace(/[^a-z0-9]+/g, "_")}`;
+  const docRef = doc(db, "ranking_melhores", chaveDoc);
+  const existente = await getDoc(docRef);
 
-  let imagemFinal = urlTexto;
-  if (arquivo) {
-    imagemFinal = await arquivoParaBase64Comprimido(arquivo);
+  if (existente.exists()) {
+    await updateDoc(docRef, {
+      votos: increment(1),
+      time: time
+    });
+  } else {
+    await setDoc(docRef, {
+      nome,
+      time,
+      votos: 1
+    });
   }
 
-  const autor = auth.currentUser
-    ? (auth.currentUser.email === ADMIN_EMAIL ? mascararEmail(auth.currentUser.email) : auth.currentUser.email)
-    : "Jogador";
-
-  await addDoc(collection(db, "galerias"), {
-    categoria,
-    titulo,
-    time,
-    imagem: imagemFinal,
-    autor,
-    data: new Date().toLocaleDateString("pt-BR")
-  });
-
-  tituloInput.value = "";
+  nomeInput.value = "";
   timeInput.value = "";
-  urlInput.value = "";
-  fileInput.value = "";
-  alert("Foto adicionada à galeria!");
+  alert("Voto registrado no rank!");
 };
 
-// --- CARREGAR AS DUAS GALERIAS ---
-function carregarGalerias() {
-  onSnapshot(collection(db, "galerias"), (snapshot) => {
-    const gridMelhores = document.getElementById("gallery-melhores");
-    const gridCoca = document.getElementById("gallery-coca");
-    if (!gridMelhores || !gridCoca) return;
+function carregarRankingMelhores() {
+  onSnapshot(collection(db, "ranking_melhores"), (snapshot) => {
+    const lista = document.getElementById("best-players-ranking");
+    if (!lista) return;
 
-    gridMelhores.innerHTML = "";
-    gridCoca.innerHTML = "";
-
+    const itens = [];
     snapshot.forEach((documento) => {
-      const item = documento.data();
-      const card = document.createElement("div");
-      card.className = "gallery-card";
-      card.innerHTML = `
-        <img src="${item.imagem}" alt="${item.titulo}" style="width:100%; max-height:220px; object-fit:cover; border-radius:8px;">
-        <strong>${item.titulo}</strong><br>
-        <span>⚽ Time: ${item.time || "Não informado"}</span><br>
-        <small>Por: ${item.autor} (${item.data})</small>
-        ${currentUserIsAdmin ? `<br><button class="btn-delete" onclick="apagarFotoGaleria('${documento.id}')">Apagar</button>` : ""}
-      `;
+      itens.push({ id: documento.id, ...documento.data() });
+    });
 
-      if (item.categoria === "coca") {
-        gridCoca.appendChild(card);
-      } else {
-        gridMelhores.appendChild(card);
-      }
+    itens.sort((a, b) => (b.votos || 0) - (a.votos || 0));
+
+    lista.innerHTML = "";
+    itens.forEach((jogador, index) => {
+      const li = document.createElement("li");
+      const medalha = index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `#${index + 1}`;
+      li.innerHTML = `
+        <div>
+          <strong>${medalha} ${jogador.nome}</strong> — Time: <span>${jogador.time || "Sem time"}</span><br>
+          <small>⭐ ${jogador.votos || 1} voto(s)</small>
+        </div>
+        ${currentUserIsAdmin ? `<button class="btn-delete" onclick="apagarItemRanking('${jogador.id}')">Apagar</button>` : ""}
+      `;
+      lista.appendChild(li);
     });
   });
 }
 
-window.apagarFotoGaleria = async (id) => {
-  if (confirm("Deseja apagar esta foto da galeria?")) {
-    await deleteDoc(doc(db, "galerias", id));
+window.apagarItemRanking = async (id) => {
+  if (confirm("Deseja remover este jogador do rank?")) {
+    await deleteDoc(doc(db, "ranking_melhores", id));
+  }
+};
+
+// --- QUEM GANHOU A COCA ---
+window.registrarCoca = async () => {
+  const nomeInput = document.getElementById("coca-winner-name");
+  const timeInput = document.getElementById("coca-winner-team");
+
+  const ganhador = nomeInput.value.trim();
+  const time = timeInput.value.trim() || "Sem time";
+
+  if (!ganhador) return alert("Digite quem ganhou a Coca!");
+
+  await addDoc(collection(db, "ganhadores_coca"), {
+    ganhador,
+    time,
+    data: new Date().toLocaleDateString("pt-BR")
+  });
+
+  nomeInput.value = "";
+  timeInput.value = "";
+  alert("Registro de Coca salvo!");
+};
+
+function carregarCocaWinners() {
+  onSnapshot(collection(db, "ganhadores_coca"), (snapshot) => {
+    const lista = document.getElementById("coca-winners-list");
+    if (!lista) return;
+
+    lista.innerHTML = "";
+    snapshot.forEach((documento) => {
+      const c = documento.data();
+      const li = document.createElement("li");
+      li.innerHTML = `
+        <div>
+          <strong>🥤 ${c.ganhador}</strong> — Time: <span>${c.time || "Sem time"}</span> (${c.data})
+        </div>
+        ${currentUserIsAdmin ? `<button class="btn-delete" onclick="apagarCoca('${documento.id}')">Apagar</button>` : ""}
+      `;
+      lista.appendChild(li);
+    });
+  });
+}
+
+window.apagarCoca = async (id) => {
+  if (confirm("Deseja apagar este registro da Coca?")) {
+    await deleteDoc(doc(db, "ganhadores_coca", id));
   }
 };
 
@@ -313,9 +365,8 @@ function carregarUsuariosADM() {
       const emailExibido = (u.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase()
         ? mascararEmail(u.email)
         : u.email;
-      const timeExibido = u.time ? ` • Time: ${u.time}` : "";
       const li = document.createElement("li");
-      li.innerText = `👤 ${u.nome}${timeExibido} (${emailExibido})`;
+      li.innerText = `👤 ${u.nome} (${emailExibido})`;
       lista.appendChild(li);
     });
   });
